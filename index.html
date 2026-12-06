@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>康大 · Kangda — Java 软件工程师</title>
+<meta name="description" content="康大的个人主页：Java 软件工程师，关注半导体、AI Agent 与卫星互联网。">
+<style>
+  :root{
+    --bg:#0b0f14; --bg2:#10161f; --card:#141c28; --line:#22304a;
+    --text:#e8eef7; --muted:#93a4bc; --accent:#4da3ff; --accent2:#7c5cff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:880px; margin:0 auto; padding:0 20px}
+  header{
+    position:sticky; top:0; z-index:10;
+    background:rgba(11,15,20,.82); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{display:flex; align-items:center; justify-content:space-between; height:56px}
+  .logo{font-weight:700; font-size:18px; letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  nav ul{display:flex; gap:22px; list-style:none}
+  nav a{color:var(--muted); font-size:14px}
+  nav a:hover{color:var(--text); text-decoration:none}
+  .hero{padding:84px 0 56px; text-align:left}
+  .hero .tag{
+    display:inline-block; padding:4px 12px; border:1px solid var(--line);
+    border-radius:999px; font-size:13px; color:var(--muted); margin-bottom:20px;
+  }
+  .hero h1{
+    font-size:clamp(36px,7vw,58px); line-height:1.15; font-weight:800;
+    background:linear-gradient(92deg,#fff 30%,var(--accent) 70%,var(--accent2));
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .hero .sub{font-size:19px; color:var(--text); margin-top:14px}
+  .hero .desc{color:var(--muted); max-width:620px; margin-top:10px}
+  .btns{margin-top:28px; display:flex; gap:12px; flex-wrap:wrap}
+  .btn{
+    display:inline-block; padding:10px 22px; border-radius:10px; font-size:15px;
+    border:1px solid var(--line); color:var(--text); background:var(--card);
+  }
+  .btn:hover{text-decoration:none; border-color:var(--accent)}
+  .btn.primary{background:linear-gradient(92deg,var(--accent),var(--accent2)); border:none; color:#fff}
+  section{padding:44px 0}
+  h2{font-size:24px; margin-bottom:18px}
+  h2::before{content:""; display:inline-block; width:4px; height:20px; margin-right:10px;
+    background:linear-gradient(var(--accent),var(--accent2)); border-radius:2px; vertical-align:-3px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px}
+  .chips{display:flex; flex-wrap:wrap; gap:10px}
+  .chip{
+    padding:6px 14px; border-radius:999px; font-size:14px;
+    background:var(--bg2); border:1px solid var(--line); color:var(--text);
+  }
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px}
+  .grid .card h3{font-size:17px; margin-bottom:8px}
+  .grid .card p{color:var(--muted); font-size:14.5px}
+  .about p{color:var(--muted); margin-bottom:10px}
+  .about p strong{color:var(--text)}
+  footer{border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:14px}
+  @media (max-width:560px){ nav ul{display:none} .hero{padding:56px 0 40px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="logo">康大<span>.</span></div>
+      <ul>
+        <li><a href="#about">关于</a></li>
+        <li><a href="#skills">技能</a></li>
+        <li><a href="#focus">关注方向</a></li>
+        <li><a href="#contact">联系</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="tag">Java 软件工程师 · 北京</span>
+    <h1>你好，我是康大</h1>
+    <p class="sub">写代码，也研究芯片、AI 与卫星互联网。</p>
+    <p class="desc">日常做银行软件研发，工作之外长期跟踪半导体与国产芯片、AI Agent、向量数据库和卫星互联网的进展，喜欢把复杂问题拆清楚、用数据说话。</p>
+    <div class="btns">
+      <a class="btn primary" href="#about">了解我</a>
+      <a class="btn" href="https://github.com/wuzhongkang" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+
+  <section id="about" class="about">
+    <h2>关于我</h2>
+    <div class="card">
+      <p><strong>Java 软件工程师</strong>，现居北京，来自山西孝义。此前做过国有企业外包开发，现在做银行软件研发，日常工作包括项目开发、联调、数据脱敏改造与需求对接。</p>
+      <p>技术上以 <strong>Java 生态</strong>为主，熟悉 Kubernetes 与 Linux 环境下的部署运维，也做 Vue / React 前端。习惯结构化地分析问题：先理清因果，再给可落地的方案。</p>
+      <p>业余时间研究科技公司的财务与股权结构，也喜欢自助旅行、比较不同城市的生活成本。</p>
+    </div>
+  </section>
+
+  <section id="skills">
+    <h2>技能</h2>
+    <div class="chips">
+      <span class="chip">Java</span>
+      <span class="chip">Spring Boot</span>
+      <span class="chip">Spring Cloud</span>
+      <span class="chip">Kubernetes</span>
+      <span class="chip">Linux / kubectl</span>
+      <span class="chip">MySQL</span>
+      <span class="chip">Vue</span>
+      <span class="chip">React</span>
+      <span class="chip">JavaScript</span>
+      <span class="chip">Git</span>
+    </div>
+  </section>
+
+  <section id="focus">
+    <h2>关注方向</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>半导体与国产芯片</h3>
+        <p>跟踪国产芯片制造、设备与材料环节的进展，关心供应链的真实瓶颈在哪里。</p>
+      </div>
+      <div class="card">
+        <h3>AI Agent 与向量数据库</h3>
+        <p>研究 AI Agent 的落地形态、向量数据库与企业数据架构的演进。</p>
+      </div>
+      <div class="card">
+        <h3>卫星互联网</h3>
+        <p>关注低轨星座的组网进度、终端成本与商业模式。</p>
+      </div>
+      <div class="card">
+        <h3>人形机器人</h3>
+        <p>跟踪人形机器人的量产节奏、成本曲线与应用场景。</p>
+      </div>
+      <div class="card">
+        <h3>企业与行业研究</h3>
+        <p>拆解字节跳动、腾讯、华为等科技公司的财务数据与股权结构。</p>
+      </div>
+      <div class="card">
+        <h3>数据库国产化改造</h3>
+        <p>关心金融行业数据库替换的路径、成本与风险。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <h2>联系</h2>
+    <div class="card">
+      <p style="color:var(--muted)">欢迎在 GitHub 上找到我：<a href="https://github.com/wuzhongkang" target="_blank" rel="noopener">github.com/wuzhongkang</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 康大 · Kangda</div>
+</footer>
+</body>
+</html>
