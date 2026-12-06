@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>跳跃大冒险 · 康大</title>
+<meta name="description" content="原创横版跳跃过关小游戏：跑、跳、顶砖块、吃金币、踩怪兽，两关挑战。">
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#111c33; --card:#16233f; --line:#24365c;
+    --text:#e7edf7; --muted:#9fb0cc; --accent:#38bdf8; --accent2:#818cf8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(1000px 500px at 80% -10%,#1d2f57 0%,transparent 60%),
+               radial-gradient(800px 400px at 0% 110%,#14294d 0%,transparent 55%),var(--bg);
+    color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:28px 16px 40px;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{width:100%;max-width:840px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  h1{font-size:24px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  .back{font-size:14px}
+  .panel{width:100%;max-width:840px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .stats{display:flex;gap:10px;margin-bottom:12px}
+  .stat{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+  .stat b{display:block;font-size:19px;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .board-wrap{position:relative;width:100%;aspect-ratio:16/9}
+  canvas{width:100%;height:100%;display:block;border:1px solid var(--line);border-radius:12px;touch-action:none;background:#7dd3fc}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:rgba(8,15,32,.78);border-radius:12px;text-align:center;padding:16px;
+  }
+  .overlay h2{font-size:24px}
+  .overlay p{color:var(--muted);font-size:14px;line-height:1.8}
+  .btn{
+    display:inline-block;padding:10px 22px;border-radius:999px;border:1px solid var(--accent);
+    background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b1428;font-weight:700;font-size:15px;cursor:pointer;
+  }
+  .btn:active{transform:scale(.97)}
+  .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .btn-ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:8px 16px;border-radius:999px;font-size:14px;cursor:pointer}
+  .btn-ghost:active{transform:scale(.97)}
+  .touch{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .touch .group{display:flex;gap:10px}
+  .touch button{
+    width:64px;height:64px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);
+    color:var(--text);font-size:22px;cursor:pointer;user-select:none;
+  }
+  .touch button.jump{width:76px;height:76px;font-size:17px;background:#1d2f57;border-color:var(--accent)}
+  .touch button:active{background:#24365c}
+  .tip{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.8;text-align:center}
+  footer{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>跳跃<span>大冒险</span></h1>
+  <a class="back" href="./">← 回主页</a>
+</header>
+
+<div class="panel">
+  <div class="stats">
+    <div class="stat"><b id="score">0</b><span>得分</span></div>
+    <div class="stat"><b id="coins">0</b><span>金币</span></div>
+    <div class="stat"><b id="lives">3</b><span>生命</span></div>
+    <div class="stat"><b id="stage">1 / 2</b><span>关卡</span></div>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="game" width="800" height="450"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ov-title">跳跃大冒险</h2>
+      <p id="ov-text">跑、跳、顶问号砖吃金币，踩扁史莱姆怪兽<br>到达终点旗帜过关，共两关<br>键盘：← → 移动，空格 / ↑ 跳跃（按住跳得更高）</p>
+      <button class="btn" id="start-btn">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-ghost" id="pause-btn">暂停</button>
+    <button class="btn-ghost" id="restart-btn">重开</button>
+    <button class="btn-ghost" id="mute-btn">音效：开</button>
+  </div>
+
+  <div class="touch">
+    <div class="group">
+      <button id="btn-left" aria-label="左">◀</button>
+      <button id="btn-right" aria-label="右">▶</button>
+    </div>
+    <div class="group">
+      <button class="jump" id="btn-jump">跳</button>
+    </div>
+  </div>
+
+  <p class="tip">顶问号砖有金币或能量果（吃下变大，能多扛一次伤害）。踩怪兽头顶可以消灭它，碰到侧面会受伤；掉进坑里也会损失一条命。</p>
+</div>
+
+<footer>© 2026 康大 · <a href="https://github.com/wuzhongkang" target="_blank" rel="noopener">GitHub</a></footer>
+
+<script>
+(function(){
+  "use strict";
+  var canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+  var W=canvas.width, H=canvas.height, T=32;
+  var scoreEl=document.getElementById('score'), coinsEl=document.getElementById('coins'),
+      livesEl=document.getElementById('lives'), stageEl=document.getElementById('stage');
+  var overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovText=document.getElementById('ov-text');
+  var startBtn=document.getElementById('start-btn'), pauseBtn=document.getElementById('pause-btn'),
+      restartBtn=document.getElementById('restart-btn'), muteBtn=document.getElementById('mute-btn');
+
+  var LEVELS=[
+  [
+    "",
+    "",
+    "",
+    "",
+    "          C C C                    ?                    C   C",
+    "                 B ? B                          B B B",
+    "                              TT                                  ?",
+    "                              PP            E         E",
+    "             E                PP   ####                ####      E",
+    "      ####                    PP      C C              C C",
+    "      ####          ####      PP  ####       ####      ####   #",
+    "   S                          PP                                    ##",
+    "#############  ##############  ###############  ##############  ###########",
+    "#############  ##############  ###############  ##############  ###########"
+  ],
+  [
+    "",
+    "",
+    "",
+    "                    C C C                       C C C",
+    "              ?                   B M B                     ?",
+    "        B ? B           ####                  ####      B ? B",
+    "   S                E                        TT               E",
+    "                       ####       ####       PP       ####",
+    "          ####                   E           PP          ####",
+    "                              ####           PP      E         #",
+    "     ####        ####                        PP  ####   ####  ##",
+    "                                             PP              ###",
+    "##########   ############   ##########   ###########   #############",
+    "##########   ############   ##########   ###########   #############"
+  ]];
+  var FLAG_COL=[70,64];
+
+  var SOLID={'#':1,'B':1,'?':1,'M':1,'U':1,'P':1,'T':1};
+  var grid=[], GW=0, GH=14, levelIdx=0;
+  var player, enemies=[], items=[], pops=[], bumps={};
+  var camX=0, score=0, coins=0, lives=3, running=false, paused=false, muted=false;
+  var keys={left:false,right:false,jump:false};
+  var frame=0, lastTs=0, acc=0;
+  var GRAV=0.5, MOVE=3.2, JUMP=-11.5, MAXFALL=12;
+
+  var AC=null;
+  function beep(f1,f2,dur,type,vol){
+    if(muted) return;
+    try{
+      if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+      if(AC.state==='suspended') AC.resume();
+      var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+      o.type=type||'square'; o.frequency.setValueAtTime(f1,t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+dur);
+      g.gain.setValueAtTime(vol||0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
+    }catch(e){}
+  }
+  function sJump(){beep(280,640,0.16,'square',0.05);}
+  function sCoin(){beep(880,880,0.07,'square',0.05); setTimeout(function(){beep(1320,1320,0.14,'square',0.05);},70);}
+  function sStomp(){beep(220,50,0.15,'triangle',0.09);}
+  function sPower(){beep(440,880,0.2,'triangle',0.07);}
+  function sHurt(){beep(300,80,0.25,'sawtooth',0.06);}
+  function sBump(){beep(140,90,0.08,'square',0.05);}
+  function sWin(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){beep(f,f,0.16,'triangle',0.07);},i*110);});}
+
+  function loadLevel(idx, keepScore){
+    levelIdx=idx;
+    var rows=LEVELS[idx];
+    GW=0; rows.forEach(function(r){ GW=Math.max(GW,r.length); });
+    GW=Math.max(GW, FLAG_COL[idx]+6);
+    grid=[]; enemies=[]; items=[]; pops=[]; bumps={};
+    var startX=2*T, startY=10*T;
+    for(var y=0;y<GH;y++){
+      var row=(rows[y]||'').padEnd(GW,' ');
+      grid.push(row.split(''));
+      for(var x=0;x<GW;x++){
+        var c=grid[y][x];
+        if(c==='S'){ startX=x*T; startY=y*T; grid[y][x]=' '; }
+        else if(c==='E'){ enemies.push(makeEnemy(x*T+3,y*T+8)); grid[y][x]=' '; }
+      }
+    }
+    player={x:startX,y:startY,w:24,h:28,vx:0,vy:0,face:1,big:false,onGround:false,coyote:0,jbuf:0,invuln:0,dead:0};
+    camX=0;
+    if(!keepScore){ score=0; coins=0; lives=3; }
+    updateHud();
+  }
+  function makeEnemy(x,y){ return {x:x,y:y,w:26,h:22,vx:-0.6,vy:0,alive:true,squash:0}; }
+  function tileAt(tx,ty){
+    if(tx<0||tx>=GW) return '#';
+    if(ty<0) return ' ';
+    if(ty>=GH) return ' ';
+    return grid[ty][tx];
+  }
+  function solidAt(tx,ty){ return !!SOLID[tileAt(tx,ty)]; }
+  function setTile(tx,ty,c){ if(tx>=0&&tx<GW&&ty>=0&&ty<GH) grid[ty][tx]=c; }
+
+  function collide(e, isPlayer){
+    // X axis
+    e.x+=e.vx;
+    var ty1=Math.floor(e.y/T), ty2=Math.floor((e.y+e.h-1)/T);
+    if(e.vx>0){
+      var tx=Math.floor((e.x+e.w)/T);
+      for(var y=ty1;y<=ty2;y++) if(solidAt(tx,y)){ e.x=tx*T-e.w-0.01; e.hitWall=true; break; }
+    }else if(e.vx<0){
+      var tx2=Math.floor(e.x/T);
+      for(var y2=ty1;y2<=ty2;y2++) if(solidAt(tx2,y2)){ e.x=(tx2+1)*T+0.01; e.hitWall=true; break; }
+    }
+    // Y axis
+    e.y+=e.vy;
+    e.onGround=false;
+    var tx1=Math.floor(e.x/T), tx2b=Math.floor((e.x+e.w-1)/T);
+    if(e.vy>0){
+      var ty=Math.floor((e.y+e.h)/T);
+      for(var x=tx1;x<=tx2b;x++) if(solidAt(x,ty)){ e.y=ty*T-e.h; e.vy=0; e.onGround=true; break; }
+    }else if(e.vy<0){
+      var tyb=Math.floor(e.y/T);
+      for(var x2=tx1;x2<=tx2b;x2++){
+        if(solidAt(x2,tyb)){
+          e.y=(tyb+1)*T+0.01; e.vy=0;
+          if(isPlayer) bumpTile(x2,tyb);
+          break;
+        }
+      }
+    }
+  }
+  function bumpTile(tx,ty){
+    var c=tileAt(tx,ty);
+    if(c==='?'||c==='M'){
+      setTile(tx,ty,'U'); bumps[tx+','+ty]=8;
+      if(c==='M'){
+        items.push({x:tx*T+5,y:ty*T-24,w:22,h:22,vx:1.1,vy:0,kind:'fruit',rise:16});
+      }else{
+        coins++; score+=100; sCoin();
+        pops.push({x:tx*T+6,y:ty*T-26,t:22});
+      }
+      updateHud();
+    }else if(c==='B'){
+      bumps[tx+','+ty]=6; sBump();
+    }
+  }
+  function updateHud(){
+    scoreEl.textContent=score; coinsEl.textContent=coins; livesEl.textContent=Math.max(0,lives);
+    stageEl.textContent=(levelIdx+1)+' / '+LEVELS.length;
+  }
+  function die(){
+    if(player.dead>0) return;
+    player.dead=70; player.vy=-9; sHurt();
+  }
+  function respawnOrOver(){
+    lives--; updateHud();
+    if(lives<0){
+      running=false;
+      ovTitle.textContent='游戏结束';
+      ovText.innerHTML='最终得分 <b style="color:#38bdf8">'+score+'</b>，金币 '+coins+' 枚<br>再接再厉！';
+      startBtn.textContent='重新开始';
+      overlay.style.display='flex';
+    }else{
+      var s=score,c=coins,l=lives;
+      loadLevel(levelIdx,true); score=s; coins=c; lives=l; updateHud();
+    }
+  }
+  function levelClear(){
+    running=false; score+=500; sWin(); updateHud();
+    if(levelIdx+1<LEVELS.length){
+      ovTitle.textContent='第 '+(levelIdx+1)+' 关通过！';
+      ovText.innerHTML='过关奖励 +500，当前得分 <b style="color:#38bdf8">'+score+'</b><br>下一关坑更多、怪兽更密，小心脚下。';
+      startBtn.textContent='进入第 '+(levelIdx+2)+' 关';
+    }else{
+      ovTitle.textContent='全部通关！';
+      ovText.innerHTML='你完成了两关挑战！<br>最终得分 <b style="color:#38bdf8">'+score+'</b>，金币 '+coins+' 枚，剩余生命 '+Math.max(0,lives);
+      startBtn.textContent='再玩一次';
+    }
+    overlay.style.display='flex';
+  }
+
+  function step(){
+    frame++;
+    var p=player;
+    if(p.dead>0){
+      p.dead--; p.vy+=GRAV; p.y+=p.vy;
+      if(p.dead===0) respawnOrOver();
+      return;
+    }
+    if(p.invuln>0) p.invuln--;
+    // horizontal
+    p.vx=0;
+    if(keys.left){ p.vx=-MOVE; p.face=-1; }
+    if(keys.right){ p.vx=MOVE; p.face=1; }
+    if(p.onGround) p.coyote=7; else if(p.coyote>0) p.coyote--;
+    if(p.jbuf>0) p.jbuf--;
+    if(keys.jump && (p.onGround||p.coyote>0)){
+      p.vy=JUMP; p.onGround=false; p.coyote=0; p.jbuf=0; sJump();
+    }
+    if(!keys.jump && p.vy<-4.5) p.vy=-4.5;
+    p.vy=Math.min(MAXFALL, p.vy+GRAV);
+    collide(p,true);
+    if(p.x<0) p.x=0;
+    if(p.y>H+80){ die(); return; }
+    // coins
+    var cx1=Math.floor(p.x/T), cx2=Math.floor((p.x+p.w)/T), cy1=Math.floor(p.y/T), cy2=Math.floor((p.y+p.h)/T);
+    for(var ty=cy1;ty<=cy2;ty++) for(var tx=cx1;tx<=cx2;tx++){
+      if(tileAt(tx,ty)==='C'){ setTile(tx,ty,' '); coins++; score+=50; sCoin(); updateHud(); }
+    }
+    // flag
+    if(Math.floor((p.x+p.w/2)/T)>=FLAG_COL[levelIdx]){ levelClear(); return; }
+    // enemies
+    enemies.forEach(function(e){
+      if(!e.alive){ if(e.squash>0) e.squash--; return; }
+      e.hitWall=false;
+      e.vy=Math.min(MAXFALL,e.vy+GRAV);
+      collide(e,false);
+      if(e.hitWall) e.vx=-e.vx;
+      // turn at ledge
+      if(e.onGround){
+        var aheadX=e.vx>0? Math.floor((e.x+e.w+2)/T) : Math.floor((e.x-2)/T);
+        var belowY=Math.floor((e.y+e.h+2)/T);
+        if(!solidAt(aheadX,belowY)) e.vx=-e.vx;
+      }
+      if(e.y>H+80){ e.alive=false; return; }
+      // player contact
+      if(overlap(p,e)){
+        if(p.vy>1 && (p.y+p.h)-e.y<16){
+          e.alive=false; e.squash=18; score+=100; p.vy=-7.5; sStomp(); updateHud();
+        }else if(p.invuln===0){
+          if(p.big){
+            p.big=false; p.y+=12; p.h=28; p.invuln=120; sHurt(); updateHud();
+          }else{
+            die();
+          }
+        }
+      }
+    });
+    enemies=enemies.filter(function(e){ return e.alive||e.squash>0; });
+    // items
+    items.forEach(function(it){
+      if(it.rise>0){ it.rise--; it.y-=1; return; }
+      it.hitWall=false;
+      it.vy=Math.min(MAXFALL,it.vy+GRAV);
+      collide(it,false);
+      if(it.hitWall) it.vx=-it.vx;
+      if(overlap(p,it)){
+        it.gone=true;
+        if(!p.big){ p.big=true; p.y-=12; p.h=40; }
+        score+=200; sPower(); updateHud();
+      }
+      if(it.y>H+80) it.gone=true;
+    });
+    items=items.filter(function(it){ return !it.gone; });
+    pops.forEach(function(pp){ pp.t--; pp.y-=1.6; });
+    pops=pops.filter(function(pp){ return pp.t>0; });
+    Object.keys(bumps).forEach(function(k){ if(--bumps[k]<=0) delete bumps[k]; });
+    // camera
+    var target=p.x+p.w/2-W*0.42;
+    camX=Math.max(0, Math.min(target, GW*T-W));
+  }
+  function overlap(a,b){
+    return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
+  }
+
+  function drawBackground(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#7dd3fc'); g.addColorStop(0.7,'#bae6fd'); g.addColorStop(1,'#e0f2fe');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // sun
+    ctx.fillStyle='#fde68a';
+    ctx.beginPath(); ctx.arc(W-90,64,26,0,Math.PI*2); ctx.fill();
+    // clouds (parallax 0.3)
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    for(var i=0;i<6;i++){
+      var cx=((i*260 - camX*0.3) % (W+240) + W+240) % (W+240) - 120;
+      var cy=40+(i%3)*34;
+      cloud(cx,cy,1+(i%2)*0.3);
+    }
+    // hills (parallax 0.5)
+    ctx.fillStyle='#86efac';
+    for(var j=0;j<5;j++){
+      var hx=((j*340 - camX*0.5) % (W+400) + W+400) % (W+400) - 200;
+      ctx.beginPath(); ctx.arc(hx,H-40,120,Math.PI,0); ctx.fill();
+    }
+    ctx.fillStyle='#4ade80';
+    for(var k=0;k<5;k++){
+      var hx2=((k*300+140 - camX*0.65) % (W+360) + W+360) % (W+360) - 180;
+      ctx.beginPath(); ctx.arc(hx2,H-30,80,Math.PI,0); ctx.fill();
+    }
+  }
+  function cloud(x,y,s){
+    ctx.beginPath();
+    ctx.arc(x,y,16*s,0,Math.PI*2); ctx.arc(x+18*s,y+3*s,13*s,0,Math.PI*2); ctx.arc(x-18*s,y+4*s,12*s,0,Math.PI*2);
+    ctx.fill();
+  }
+  function drawTile(c,px,py,tx,ty){
+    if(c===' '||c==='S'||c==='E') return;
+    var bumpY=0, key=tx+','+ty;
+    if(bumps[key]) bumpY=-Math.sin((8-bumps[key])/8*Math.PI)*6;
+    py+=bumpY;
+    if(c==='#'){
+      ctx.fillStyle='#b45309'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#92400e';
+      ctx.fillRect(px+4,py+14,6,4); ctx.fillRect(px+20,py+22,7,4); ctx.fillRect(px+12,py+8,5,3);
+      if(!solidAt(tx,ty-1)){ ctx.fillStyle='#22c55e'; ctx.fillRect(px,py,T,9); ctx.fillStyle='#16a34a'; ctx.fillRect(px,py+7,T,3); }
+    }else if(c==='B'){
+      ctx.fillStyle='#c2410c'; ctx.fillRect(px,py,T,T);
+      ctx.strokeStyle='#7c2d12'; ctx.lineWidth=2;
+      ctx.strokeRect(px+1,py+1,T-2,T-2);
+      ctx.beginPath(); ctx.moveTo(px,py+11); ctx.lineTo(px+T,py+11); ctx.moveTo(px,py+22); ctx.lineTo(px+T,py+22);
+      ctx.moveTo(px+16,py); ctx.lineTo(px+16,py+11); ctx.moveTo(px+8,py+11); ctx.lineTo(px+8,py+22); ctx.moveTo(px+24,py+11); ctx.lineTo(px+24,py+22);
+      ctx.stroke();
+    }else if(c==='?'||c==='M'){
+      var pulse=0.5+0.5*Math.sin(frame*0.12);
+      ctx.fillStyle='#f59e0b'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='rgba(255,255,255,'+(0.12+0.15*pulse)+')'; ctx.fillRect(px,py,T,8);
+      ctx.strokeStyle='#92400e'; ctx.lineWidth=2; ctx.strokeRect(px+1,py+1,T-2,T-2);
+      ctx.fillStyle='#fff7ed'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('?',px+T/2,py+T/2+1);
+    }else if(c==='U'){
+      ctx.fillStyle='#a16207'; ctx.fillRect(px,py,T,T);
+      ctx.strokeStyle='#713f12'; ctx.lineWidth=2; ctx.strokeRect(px+1,py+1,T-2,T-2);
+      ctx.fillStyle='#713f12'; ctx.fillRect(px+T/2-2,py+T/2-2,4,4);
+    }else if(c==='T'){
+      ctx.fillStyle='#0d9488'; ctx.fillRect(px-2,py,T+4,12);
+      ctx.fillStyle='#14b8a6'; ctx.fillRect(px-2,py,T+4,5);
+      ctx.fillStyle='#0f766e'; ctx.fillRect(px,py+12,T,T-12);
+      ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(px+5,py,5,T);
+    }else if(c==='P'){
+      ctx.fillStyle='#0f766e'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='rgba(255,255,255,.22)'; ctx.fillRect(px+5,py,5,T);
+      ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(px+T-6,py,6,T);
+    }else if(c==='C'){
+      var s=Math.abs(Math.cos(frame*0.08+tx));
+      ctx.save(); ctx.translate(px+T/2,py+T/2); ctx.scale(Math.max(0.25,s),1);
+      ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#a16207'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#fef08a'; ctx.beginPath(); ctx.arc(-3,-3,3.5,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function drawFlag(){
+    var fx=FLAG_COL[levelIdx]*T-camX;
+    if(fx<-60||fx>W+60) return;
+    var gy=12*T;
+    ctx.fillStyle='#64748b'; ctx.fillRect(fx+14,gy-9*T,4,9*T);
+    ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(fx+16,gy-9*T-4,5,0,Math.PI*2); ctx.fill();
+    var wave=Math.sin(frame*0.15)*3;
+    ctx.fillStyle='#38bdf8';
+    ctx.beginPath(); ctx.moveTo(fx+18,gy-9*T+2); ctx.lineTo(fx+52,gy-9*T+12+wave); ctx.lineTo(fx+18,gy-9*T+24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#475569'; ctx.fillRect(fx+6,gy-10,20,10);
+  }
+  function drawPlayer(){
+    var p=player;
+    if(p.invuln>0 && Math.floor(frame/4)%2===0 && p.dead===0) return;
+    var x=Math.round(p.x-camX), y=Math.round(p.y);
+    var big=p.big, h=p.h;
+    var run=p.onGround && (keys.left||keys.right);
+    var legPhase=run? Math.floor(frame/6)%2 : 0;
+    ctx.save();
+    ctx.translate(x+p.w/2, y);
+    ctx.scale(p.face,1);
+    // legs
+    ctx.fillStyle='#1e3a8a';
+    if(!p.onGround){ ctx.fillRect(-9,h-10,7,10); ctx.fillRect(3,h-8,7,8); }
+    else if(run){ if(legPhase===0){ ctx.fillRect(-10,h-10,7,10); ctx.fillRect(4,h-7,7,7);} else { ctx.fillRect(-6,h-7,7,7); ctx.fillRect(3,h-10,7,10);} }
+    else { ctx.fillRect(-9,h-10,7,10); ctx.fillRect(2,h-10,7,10); }
+    // shoes
+    ctx.fillStyle='#7c2d12';
+    ctx.fillRect(-11,h-3,9,3); ctx.fillRect(2,h-3,9,3);
+    // body
+    ctx.fillStyle='#f97316';
+    var bodyY=big?14:12, bodyH=h-bodyY-9;
+    ctx.fillRect(-10,bodyY,20,bodyH);
+    // arms
+    ctx.fillStyle='#ea580c';
+    if(!p.onGround){ ctx.fillRect(8,bodyY-4,6,12); ctx.fillRect(-14,bodyY-2,6,11); }
+    else if(run){ ctx.fillRect(9,bodyY+3,6,11); ctx.fillRect(-15,bodyY+3,6,11); }
+    else { ctx.fillRect(9,bodyY+2,6,12); ctx.fillRect(-15,bodyY+2,6,12); }
+    // head
+    ctx.fillStyle='#fcd9b8';
+    ctx.beginPath(); ctx.arc(0,8,9,0,Math.PI*2); ctx.fill();
+    // cap (teal explorer cap)
+    ctx.fillStyle='#0d9488';
+    ctx.beginPath(); ctx.arc(0,6,9.5,Math.PI,0); ctx.fill();
+    ctx.fillRect(2,4,12,3.5);
+    // eye
+    ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.arc(4.5,9,1.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function drawEnemy(e){
+    var x=Math.round(e.x-camX), y=Math.round(e.y);
+    if(x<-40||x>W+40) return;
+    if(!e.alive){
+      ctx.fillStyle='#7c3aed';
+      ctx.beginPath(); ctx.ellipse(x+e.w/2,y+e.h-4,e.w/2,5,0,0,Math.PI*2); ctx.fill();
+      return;
+    }
+    var wob=Math.sin(frame*0.2+e.x*0.05)*1.5;
+    ctx.fillStyle='#8b5cf6';
+    ctx.beginPath();
+    ctx.moveTo(x,y+e.h);
+    ctx.quadraticCurveTo(x,y+wob,x+e.w/2,y+wob);
+    ctx.quadraticCurveTo(x+e.w,y+wob,x+e.w,y+e.h);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#a78bfa';
+    ctx.beginPath(); ctx.ellipse(x+e.w/2,y+e.h-6,e.w/2-3,5,0,0,Math.PI*2); ctx.fill();
+    // eyes (look toward movement)
+    var look=e.vx>0?2:-2;
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(x+9+look,y+10,3.4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+17+look,y+10,3.4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#1f2937';
+    ctx.beginPath(); ctx.arc(x+9+look*1.6,y+10,1.7,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+17+look*1.6,y+10,1.7,0,Math.PI*2); ctx.fill();
+  }
+  function drawItem(it){
+    var x=Math.round(it.x-camX), y=Math.round(it.y);
+    ctx.fillStyle='#fb923c';
+    ctx.beginPath(); ctx.arc(x+11,y+12,10,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fdba74'; ctx.beginPath(); ctx.arc(x+7,y+8,4,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#16a34a'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(x+11,y+3); ctx.quadraticCurveTo(x+16,y-3,x+20,y-1); ctx.stroke();
+  }
+  function draw(){
+    drawBackground();
+    var tx1=Math.max(0,Math.floor(camX/T)), tx2=Math.min(GW-1,Math.floor((camX+W)/T));
+    for(var ty=0;ty<GH;ty++) for(var tx=tx1;tx<=tx2;tx++){
+      drawTile(grid[ty][tx], tx*T-camX, ty*T, tx, ty);
+    }
+    drawFlag();
+    items.forEach(drawItem);
+    enemies.forEach(drawEnemy);
+    pops.forEach(function(pp){
+      var x=pp.x-camX;
+      ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(x+10,pp.y+10,9,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#a16207'; ctx.lineWidth=2; ctx.stroke();
+    });
+    if(player) drawPlayer();
+  }
+
+  function loop(ts){
+    requestAnimationFrame(loop);
+    if(!lastTs) lastTs=ts;
+    var dt=Math.min(100, ts-lastTs); lastTs=ts;
+    if(running && !paused){
+      acc+=dt;
+      var stepMs=1000/60;
+      var guard=0;
+      while(acc>=stepMs && guard<5){ step(); acc-=stepMs; guard++; if(!running) break; }
+      if(guard>=5) acc=0;
+    }
+    draw();
+  }
+
+  function startGame(){
+    if(overlay.style.display!=='none' && levelIdx+1<LEVELS.length && lives>=0 && score>0 && startBtn.textContent.indexOf('进入')===0){
+      loadLevel(levelIdx+1,true);
+    }else{
+      loadLevel(0,false);
+    }
+    running=true; paused=false; pauseBtn.textContent='暂停';
+    overlay.style.display='none';
+    if(AC&&AC.state==='suspended') AC.resume();
+  }
+  function togglePause(){
+    if(!running) return;
+    paused=!paused; pauseBtn.textContent=paused?'继续':'暂停';
+  }
+
+  function pressJump(down){
+    if(down && !keys.jump && player) player.jbuf=8;
+    keys.jump=down;
+  }
+  document.addEventListener('keydown', function(e){
+    var k=e.key;
+    if(k==='ArrowLeft'||k==='a'||k==='A'){ keys.left=true; e.preventDefault(); }
+    else if(k==='ArrowRight'||k==='d'||k==='D'){ keys.right=true; e.preventDefault(); }
+    else if(k==='ArrowUp'||k==='w'||k==='W'||k===' '){
+      if(!running && overlay.style.display!=='none'){ startGame(); }
+      else if(k===' '){ /* space also jumps in game */ }
+      pressJump(true); e.preventDefault();
+    }
+    else if(k==='p'||k==='P'||k==='Escape'){ togglePause(); }
+    else if(k==='Enter' && !running){ startGame(); }
+  });
+  document.addEventListener('keyup', function(e){
+    var k=e.key;
+    if(k==='ArrowLeft'||k==='a'||k==='A') keys.left=false;
+    else if(k==='ArrowRight'||k==='d'||k==='D') keys.right=false;
+    else if(k==='ArrowUp'||k==='w'||k==='W'||k===' ') pressJump(false);
+  });
+
+  function bindBtn(id, on, off){
+    var el=document.getElementById(id);
+    function d(e){ e.preventDefault(); on(); }
+    function u(e){ e.preventDefault(); off(); }
+    el.addEventListener('pointerdown',d);
+    el.addEventListener('pointerup',u);
+    el.addEventListener('pointerleave',u);
+    el.addEventListener('pointercancel',u);
+    el.addEventListener('contextmenu',function(e){e.preventDefault();});
+  }
+  bindBtn('btn-left', function(){ keys.left=true; if(!running) startGame(); }, function(){ keys.left=false; });
+  bindBtn('btn-right', function(){ keys.right=true; if(!running) startGame(); }, function(){ keys.right=false; });
+  bindBtn('btn-jump', function(){ if(!running) startGame(); pressJump(true); }, function(){ pressJump(false); });
+
+  startBtn.addEventListener('click', startGame);
+  pauseBtn.addEventListener('click', togglePause);
+  restartBtn.addEventListener('click', function(){ loadLevel(0,false); running=true; paused=false; overlay.style.display='none'; });
+  muteBtn.addEventListener('click', function(){ muted=!muted; muteBtn.textContent=muted?'音效：关':'音效：开'; });
+
+  loadLevel(0,false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
