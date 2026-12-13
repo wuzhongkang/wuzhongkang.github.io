@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 康大</title>
+<style>
+  :root{
+    --bg:#0b0f14; --bg2:#10161f; --card:#141c28; --line:#22304a;
+    --text:#e8eef7; --muted:#93a4bc; --accent:#4da3ff; --accent2:#7c5cff; --err:#ff6b6b; --ok:#3ddc97;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .box{width:100%; max-width:400px; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:32px 28px}
+  h1{font-size:24px; margin-bottom:6px}
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px}
+  label{display:block; font-size:14px; color:var(--muted); margin:14px 0 6px}
+  input{
+    width:100%; padding:11px 14px; border-radius:10px; font-size:15px;
+    background:var(--bg2); border:1px solid var(--line); color:var(--text); outline:none;
+  }
+  input:focus{border-color:var(--accent)}
+  .btn{
+    width:100%; margin-top:22px; padding:12px; border-radius:10px; font-size:15px; cursor:pointer;
+    border:none; color:#fff; background:linear-gradient(92deg,var(--accent),var(--accent2));
+  }
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--text)}
+  .switch{margin-top:16px; text-align:center; font-size:14px; color:var(--muted)}
+  .switch a{color:var(--accent); cursor:pointer; text-decoration:none}
+  .msg{margin-top:16px; font-size:14px; min-height:22px; text-align:center}
+  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+  .back{display:block; text-align:center; margin-top:20px; color:var(--muted); font-size:14px; text-decoration:none}
+  .back:hover{color:var(--text)}
+  .who{text-align:center; padding:10px 0}
+  .who .email{font-size:17px; font-weight:600; word-break:break-all}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="title">登录</h1>
+  <p class="sub" id="subtitle">登录后可以保存游戏分数，换设备也不丢。</p>
+
+  <div id="formArea">
+    <label for="email">邮箱</label>
+    <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="password">密码</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+    <button class="btn" id="submitBtn">登录</button>
+    <p class="switch" id="switchLine">还没有账号？<a id="switchLink">注册一个</a></p>
+  </div>
+
+  <div id="userArea" class="hidden">
+    <div class="who">
+      <p style="color:var(--muted);font-size:14px">已登录</p>
+      <p class="email" id="userEmail"></p>
+    </div>
+    <button class="btn" id="homeBtn">回主页玩游戏</button>
+    <button class="btn ghost" id="logoutBtn">退出登录</button>
+  </div>
+
+  <p class="msg" id="msg"></p>
+  <a class="back" href="index.html">← 回主页</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script>
+(function(){
+  var msg = document.getElementById('msg');
+  function show(text, cls){ msg.textContent = text || ''; msg.className = 'msg ' + (cls || ''); }
+
+  if (!window.SUPABASE_URL || window.SUPABASE_URL.indexOf('YOUR-PROJECT') !== -1) {
+    show('登录功能尚未配置：请先在 auth-config.js 里填入 Supabase 项目地址和公开密钥。', 'err');
+    document.getElementById('submitBtn').disabled = true;
+    return;
+  }
+
+  var supabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  var mode = 'login'; // login | register
+  var title = document.getElementById('title');
+  var submitBtn = document.getElementById('submitBtn');
+  var switchLine = document.getElementById('switchLine');
+
+  function renderMode(){
+    if (mode === 'login') {
+      title.textContent = '登录';
+      submitBtn.textContent = '登录';
+      switchLine.innerHTML = '还没有账号？<a id="switchLink">注册一个</a>';
+    } else {
+      title.textContent = '注册';
+      submitBtn.textContent = '注册';
+      switchLine.innerHTML = '已有账号？<a id="switchLink">去登录</a>';
+    }
+    document.getElementById('switchLink').onclick = function(){
+      mode = (mode === 'login') ? 'register' : 'login';
+      show(''); renderMode();
+    };
+  }
+  renderMode();
+
+  function renderUser(user){
+    var formArea = document.getElementById('formArea');
+    var userArea = document.getElementById('userArea');
+    if (user) {
+      formArea.classList.add('hidden');
+      userArea.classList.remove('hidden');
+      title.textContent = '欢迎回来';
+      document.getElementById('subtitle').textContent = '你的游戏分数会保存在这个账号下。';
+      document.getElementById('userEmail').textContent = user.email;
+    } else {
+      formArea.classList.remove('hidden');
+      userArea.classList.add('hidden');
+      document.getElementById('subtitle').textContent = '登录后可以保存游戏分数，换设备也不丢。';
+      renderMode();
+    }
+  }
+
+  supabase.auth.getSession().then(function(res){
+    renderUser(res.data.session ? res.data.session.user : null);
+  });
+  supabase.auth.onAuthStateChange(function(_event, session){
+    renderUser(session ? session.user : null);
+  });
+
+  submitBtn.onclick = async function(){
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    if (!email || !password) { show('邮箱和密码都要填。', 'err'); return; }
+    if (password.length < 6) { show('密码至少 6 位。', 'err'); return; }
+    submitBtn.disabled = true;
+    show(mode === 'login' ? '登录中…' : '注册中…');
+    try {
+      var result;
+      if (mode === 'login') {
+        result = await supabase.auth.signInWithPassword({ email: email, password: password });
+      } else {
+        result = await supabase.auth.signUp({ email: email, password: password });
+      }
+      if (result.error) {
+        var m = result.error.message || '';
+        if (/Invalid login credentials/i.test(m)) m = '邮箱或密码不对，请检查。';
+        else if (/already registered/i.test(m)) m = '这个邮箱已经注册过了，直接登录吧。';
+        else if (/Email not confirmed/i.test(m)) m = '邮箱还没验证，请先去邮箱点验证链接。';
+        show(m, 'err');
+      } else if (mode === 'register' && !result.data.session) {
+        show('注册成功！验证邮件已发到你的邮箱，点链接验证后再登录。', 'ok');
+        mode = 'login'; renderMode();
+      } else {
+        show(mode === 'login' ? '登录成功！' : '注册并登录成功！', 'ok');
+      }
+    } catch (e) {
+      show('网络出错，请稍后重试。', 'err');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  };
+
+  document.getElementById('logoutBtn').onclick = async function(){
+    await supabase.auth.signOut();
+    show('已退出登录。', 'ok');
+  };
+  document.getElementById('homeBtn').onclick = function(){ location.href = 'index.html'; };
+  document.getElementById('password').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') submitBtn.click();
+  });
+})();
+</script>
+</body>
+</html>

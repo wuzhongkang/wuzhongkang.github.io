@@ -79,6 +79,7 @@
         <li><a href="#focus">关注方向</a></li>
         <li><a href="#games">小游戏</a></li>
         <li><a href="#contact">联系</a></li>
+        <li><a href="login.html" id="loginLink">登录</a></li>
       </ul>
     </nav>
   </div>
@@ -184,5 +185,21 @@
 <footer>
   <div class="wrap">© 2026 康大 · Kangda</div>
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script>
+// 导航栏登录状态：已登录时把「登录」换成邮箱前缀
+(function(){
+  var link = document.getElementById('loginLink');
+  if (!link || !window.SUPABASE_URL || window.SUPABASE_URL.indexOf('YOUR-PROJECT') !== -1) return;
+  try {
+    var supabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    supabase.auth.getSession().then(function(res){
+      var user = res.data.session ? res.data.session.user : null;
+      if (user && user.email) link.textContent = user.email.split('@')[0];
+    });
+  } catch (e) { /* 配置未完成时保持「登录」 */ }
+})();
+</script>
 </body>
 </html>
