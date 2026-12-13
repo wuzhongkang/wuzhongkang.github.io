@@ -681,6 +681,7 @@
     totalScore+=myDelta; if(iWon) totalWins++;
     localStorage.setItem('ddz-score',String(totalScore));
     localStorage.setItem('ddz-wins',String(totalWins));
+    if(window.saveScore) saveScore('doudizhu', myDelta);
     updateStats(); setActions('');
     if(iWon) sWin(); else sLose();
     $('ov-title').innerHTML = iWon ? '<span class="win">你赢了！</span>' : '这局输了';
@@ -696,5 +697,8 @@
   updateStats();
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script src="scores.js"></script>
 </body>
 </html>

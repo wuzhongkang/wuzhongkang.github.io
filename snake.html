@@ -115,6 +115,7 @@
 
   var best=parseInt(localStorage.getItem('snake-best')||'0',10);
   bestEl.textContent=best;
+  window.addEventListener('load',function(){ if(window.loadBest) loadBest('snake').then(function(cb){ if(cb!==null && cb>best){ best=cb; bestEl.textContent=best; localStorage.setItem('snake-best',String(best)); } }); });
 
   var snake, dir, nextDir, food, score, eaten, timer, speed, baseSpeed, running, paused;
 
@@ -199,6 +200,7 @@
     ovTitle.textContent='游戏结束';
     ovText.innerHTML='本局得分 <b style="color:#38bdf8">'+score+'</b>，长度 '+snake.length+'<br>最高分 '+best;
     startBtn.textContent='再来一局';
+    if(window.saveScore) saveScore('snake', score);
     overlay.style.display='flex';
   }
   function togglePause(){
@@ -252,5 +254,8 @@
   reset();
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script src="scores.js"></script>
 </body>
 </html>

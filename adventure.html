@@ -266,6 +266,7 @@
       ovTitle.textContent='游戏结束';
       ovText.innerHTML='最终得分 <b style="color:#38bdf8">'+score+'</b>，金币 '+coins+' 枚<br>再接再厉！';
       startBtn.textContent='重新开始';
+      if(window.saveScore) saveScore('adventure', score);
       overlay.style.display='flex';
     }else{
       var s=score,c=coins,l=lives;
@@ -282,6 +283,7 @@
       ovTitle.textContent='全部通关！';
       ovText.innerHTML='你完成了两关挑战！<br>最终得分 <b style="color:#38bdf8">'+score+'</b>，金币 '+coins+' 枚，剩余生命 '+Math.max(0,lives);
       startBtn.textContent='再玩一次';
+      if(window.saveScore) saveScore('adventure', score);
     }
     overlay.style.display='flex';
   }
@@ -622,5 +624,8 @@
   requestAnimationFrame(loop);
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script src="scores.js"></script>
 </body>
 </html>
