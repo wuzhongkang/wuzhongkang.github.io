@@ -141,7 +141,7 @@
       if (mode === 'login') {
         result = await supabase.auth.signInWithPassword({ email: email, password: password });
       } else {
-        result = await supabase.auth.signUp({ email: email, password: password });
+        result = await supabase.auth.signUp({ email: email, password: password, options: { emailRedirectTo: 'https://wuzhongkang.github.io/login.html' } });
       }
       if (result.error) {
         var m = result.error.message || '';
