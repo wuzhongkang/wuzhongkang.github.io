@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>访客记录 · 康大</title>
+<style>
+  :root{
+    --bg:#0b0f14; --bg2:#10161f; --card:#141c28; --line:#22304a;
+    --text:#e8eef7; --muted:#93a4bc; --accent:#4da3ff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7; padding:32px 20px;
+  }
+  .wrap{max-width:760px; margin:0 auto}
+  h1{font-size:26px; margin-bottom:6px}
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 18px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:10px 6px; border-bottom:1px solid var(--line)}
+  th{color:var(--muted); font-weight:600}
+  tr:last-child td{border-bottom:none}
+  .back{color:var(--accent); text-decoration:none; font-size:14px}
+  .empty{color:var(--muted); text-align:center; padding:28px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>访客记录</h1>
+  <p class="sub">最近访问本站的记录（IP 已打码保护访客隐私，完整记录仅站长在数据库后台可见）。</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>IP（打码）</th><th>页面</th><th>时间</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+  <p style="margin-top:18px"><a class="back" href="index.html">← 回主页</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js"></script>
+<script>
+(function(){
+  var rows = document.getElementById('rows');
+  var sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  // 登录站长账号后看完整 IP；未登录看打码版
+  sb.auth.getSession().then(function(res){
+    var user = res.data.session ? res.data.session.user : null;
+    if (user) {
+      document.querySelector('.sub').textContent = '已登录站长账号，显示完整 IP 记录。';
+      load('visits', 'ip');
+    } else {
+      load('visits_public', 'ip_masked');
+    }
+  });
+  function load(table, ipCol){
+  sb.from(table)
+    .select(ipCol + ',page,created_at')
+    .order('created_at', { ascending: false })
+    .limit(50)
+    .then(function(res){
+      if (res.error || !res.data || !res.data.length) {
+        rows.innerHTML = '<tr><td colspan="3" class="empty">暂无记录</td></tr>';
+        return;
+      }
+      rows.innerHTML = res.data.map(function(v){
+        var t = new Date(v.created_at);
+        var ts = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' +
+          String(t.getDate()).padStart(2,'0') + ' ' + String(t.getHours()).padStart(2,'0') +
+          ':' + String(t.getMinutes()).padStart(2,'0');
+        return '<tr><td>' + v[ipCol] + '</td><td>' + v.page + '</td><td>' + ts + '</td></tr>';
+      }).join('');
+    });
+  }
+})();
+</script>
+</body>
+</html>
