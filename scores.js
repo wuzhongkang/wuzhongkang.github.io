@@ -12,15 +12,37 @@
     return client;
   }
 
+  // 分数合理性校验（前端第一道防线，服务端约束见 supabase-scores-guard.sql）
+  var SCORE_LIMITS = {
+    snake: { min: 0, max: 100000 },
+    adventure: { min: 0, max: 100000 },
+    doudizhu: { min: -100000, max: 100000 }
+  };
+  var lastSubmitAt = {}; // game -> 上次提交时间戳，5 秒内只提交一次
+
   window.saveScore = async function(game, score){
+    var stamp = 0;
     try {
+      var limit = SCORE_LIMITS[game];
+      if (!limit) return false;
+      if (typeof score !== 'number' || !isFinite(score)) return false;
+      score = Math.round(score);
+      if (score < limit.min || score > limit.max) return false;
+      var now = Date.now();
+      if (now - (lastSubmitAt[game] || 0) < 5000) return false;
+      stamp = now;
+      lastSubmitAt[game] = now;
       var sb = getClient(); if (!sb) return false;
       var res = await sb.auth.getSession();
       var user = res.data.session ? res.data.session.user : null;
       if (!user) return false;
-      var ins = await sb.from('scores').insert({ user_id: user.id, game: game, score: Math.round(score) });
+      var ins = await sb.from('scores').insert({ user_id: user.id, game: game, score: score });
+      if (ins.error && lastSubmitAt[game] === stamp) delete lastSubmitAt[game];
       return !ins.error;
-    } catch (e) { return false; }
+    } catch (e) {
+      if (stamp && lastSubmitAt[game] === stamp) delete lastSubmitAt[game];
+      return false;
+    }
   };
 
   window.loadBest = async function(game){

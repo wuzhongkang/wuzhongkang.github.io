@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>访客记录 · 康大</title>
+<meta name="description" content="康大个人网站的访客记录，IP 已打码保护隐私。">
+<meta property="og:title" content="访客记录 · 康大">
+<meta property="og:description" content="康大个人网站的访客记录，IP 已打码保护隐私。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wuzhongkang.github.io/visitors.html">
+<meta name="theme-color" content="#0b0f14">
 <style>
   :root{
     --bg:#0b0f14; --bg2:#10161f; --card:#141c28; --line:#22304a;
@@ -17,7 +23,8 @@
   .wrap{max-width:760px; margin:0 auto}
   h1{font-size:26px; margin-bottom:6px}
   .sub{color:var(--muted); font-size:14px; margin-bottom:22px}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 18px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 18px; overflow-x:auto}
+  td{white-space:nowrap}
   table{width:100%; border-collapse:collapse; font-size:14px}
   th,td{text-align:left; padding:10px 6px; border-bottom:1px solid var(--line)}
   th{color:var(--muted); font-weight:600}
@@ -44,6 +51,11 @@
 <script>
 (function(){
   var rows = document.getElementById('rows');
+  function escapeHtml(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
   var sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   // 登录站长账号后看完整 IP；未登录看打码版
   sb.auth.getSession().then(function(res){
@@ -70,7 +82,7 @@
         var ts = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' +
           String(t.getDate()).padStart(2,'0') + ' ' + String(t.getHours()).padStart(2,'0') +
           ':' + String(t.getMinutes()).padStart(2,'0');
-        return '<tr><td>' + v[ipCol] + '</td><td>' + v.page + '</td><td>' + ts + '</td></tr>';
+        return '<tr><td>' + escapeHtml(v[ipCol]) + '</td><td>' + escapeHtml(v.page) + '</td><td>' + escapeHtml(ts) + '</td></tr>';
       }).join('');
     });
   }
