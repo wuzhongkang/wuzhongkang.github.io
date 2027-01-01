@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>精灵之战 · 召唤精灵打地盘</title>
+<meta name="description" content="原创小游戏：选卡牌召唤方块小精灵，打败敌方、推掉城堡。手机电脑都能玩。">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#0b1c2c;color:#eaf6ff;min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:10px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 10px}
+  h1{font-size:clamp(20px,4vw,30px);letter-spacing:1px}
+  h1 .en{font-size:12px;color:#ffd75e;display:block;letter-spacing:3px}
+  a.back{color:#8fd3ff;text-decoration:none;font-size:14px;border:1px solid #2b5878;padding:6px 12px;border-radius:999px}
+  #stage{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#79c7ee}
+  canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+  .hud{display:flex;gap:10px;align-items:center;margin:10px 0 6px;font-size:14px}
+  .hpbar{flex:1;height:16px;background:#23303c;border-radius:999px;overflow:hidden;position:relative;border:1px solid #3a5a74}
+  .hpbar i{display:block;height:100%;transition:width .3s}
+  #php i{background:linear-gradient(90deg,#2ea6ff,#57e6a9)}
+  #ehp i{background:linear-gradient(90deg,#ff7a59,#ff3b6b);float:right}
+  .hpbar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;color:#fff;text-shadow:0 1px 2px #000}
+  #energy{display:flex;align-items:center;gap:8px;margin:8px 0}
+  #energy .bar{flex:1;height:18px;background:#23303c;border-radius:999px;overflow:hidden;border:1px solid #3a5a74}
+  #energy .bar i{display:block;height:100%;background:linear-gradient(90deg,#b45cff,#ff5cd0);width:50%}
+  #cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .card{background:linear-gradient(180deg,#173650,#10273d);border:2px solid #2b5878;border-radius:14px;padding:8px 4px 7px;text-align:center;color:#eaf6ff;cursor:pointer;position:relative;transition:transform .1s,border-color .1s;font-family:inherit}
+  .card:active{transform:scale(.96)}
+  .card.sel{border-color:#ffd75e;box-shadow:0 0 0 2px #ffd75e55,0 6px 16px rgba(0,0,0,.4);transform:translateY(-4px)}
+  .card.cant{opacity:.45;filter:grayscale(.6)}
+  .card .face{font-size:clamp(24px,6vw,38px);line-height:1.15}
+  .card .name{font-size:clamp(12px,2.6vw,15px);font-weight:700}
+  .card .desc{font-size:11px;color:#9fc6e2;min-height:14px}
+  .card .cost{position:absolute;top:-7px;left:-5px;background:#b45cff;color:#fff;font-weight:800;width:24px;height:24px;border-radius:50%;line-height:24px;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .card .key{position:absolute;top:4px;right:7px;font-size:10px;color:#7fa8c4}
+  #tip{text-align:center;color:#bfe3ff;font-size:14px;margin:10px 0 2px;min-height:20px}
+  #overlay{position:absolute;inset:0;background:rgba(6,24,40,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;z-index:5}
+  #overlay h2{font-size:clamp(26px,6vw,44px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  #overlay p{color:#d6efff;max-width:520px;line-height:1.7;font-size:15px}
+  .bigbtn{background:linear-gradient(92deg,#ffb03a,#ff6b4a);border:none;color:#fff;font-size:19px;font-weight:800;padding:13px 42px;border-radius:999px;cursor:pointer;box-shadow:0 6px 0 #b33f22;font-family:inherit}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 3px 0 #b33f22}
+  .rowbtns{display:flex;gap:10px;justify-content:center;margin-top:10px}
+  .smallbtn{background:#173650;border:1px solid #2b5878;color:#cfeaff;padding:8px 18px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:14px}
+  footer{text-align:center;color:#6f97b5;font-size:12px;padding:14px 0 20px;line-height:1.8}
+  @media(max-width:560px){.card .desc{display:none}.card .key{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="en">BATTLE OF THE ELVES</span>精灵之战</h1>
+    <a class="back" href="index.html">← 回主页</a>
+  </header>
+
+  <div class="hud">
+    <span>🏰 我方</span>
+    <div class="hpbar" id="php"><i style="width:100%"></i><span></span></div>
+    <span id="clock" style="min-width:52px;text-align:center;font-weight:700">3:00</span>
+    <div class="hpbar" id="ehp"><i style="width:100%"></i><span></span></div>
+    <span>敌方 🏰</span>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv" width="920" height="430"></canvas>
+    <div id="overlay">
+      <h2 id="ovTitle">🌿 精灵之战 🌿</h2>
+      <p id="ovText">选一张卡牌，再点左半边地盘召唤方块小精灵。<br>精灵会自动冲锋打架，推掉右边敌方城堡就赢！<br>能量会慢慢涨，贵卡更强，别乱花。</p>
+      <button class="bigbtn" id="startBtn">开始战斗</button>
+    </div>
+  </div>
+
+  <div id="energy"><span>⚡能量</span><div class="bar"><i id="energyFill"></i></div><b id="energyNum">5</b></div>
+  <div id="cards"></div>
+  <p id="tip">先选卡牌，再点左半边地盘召唤</p>
+  <div class="rowbtns">
+    <button class="smallbtn" id="restartBtn">↻ 重开一局</button>
+    <button class="smallbtn" id="pauseBtn">⏸ 暂停</button>
+  </div>
+  <footer>原创小游戏，灵感来自当年 QQ 厘米秀里的召唤对战玩法，素材均为代码现画。<br>电脑可按 1~5 选卡，再点地盘；手机直接点。</footer>
+</div>
+
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=920,H=430,LANES=[150,235,320];
+const TYPES=[
+ {id:'leaf', name:'嫩芽精灵',face:'🌱',cost:2,hp:150,atk:26,speed:62,range:34,cd:.75,color:'#37c978',body:'#2ea6ff',desc:'便宜跑得快'},
+ {id:'stone',name:'石头精灵',face:'🪨',cost:3,hp:430,atk:20,speed:34,range:36,cd:1.05,color:'#8d9bab',body:'#5b7a99',desc:'血厚顶前面'},
+ {id:'fire', name:'火苗精灵',face:'🔥',cost:4,hp:170,atk:42,speed:46,range:150,cd:1.15,color:'#ff7a3c',body:'#ff5252',desc:'远程喷火',ranged:true},
+ {id:'apple',name:'苹果精灵',face:'🍎',cost:3,hp:210,atk:12,speed:50,range:110,cd:1.0,color:'#ff3b57',body:'#ffb03a',desc:'给队友回血',healer:true},
+ {id:'giant',name:'大树精灵',face:'🌳',cost:6,hp:680,atk:50,speed:28,range:44,cd:1.35,color:'#1f9d63',body:'#7a4a21',desc:'又大又能打'},
+];
+let units=[],shots=[],parts=[],floats=[];
+let energy=5,enemyEnergy=5,php=1200,ehp=1200,sel=0,playing=false,paused=false,over=false;
+let timeLeft=180,elapsed=0,lastTs=0,aiTimer=2,castleCdP=0,castleCdE=0,shake=0,uid=1;
+
+const cardsEl=document.getElementById('cards');
+TYPES.forEach((t,i)=>{
+  const b=document.createElement('button');b.className='card';b.id='card'+i;
+  b.innerHTML=`<span class="cost">${t.cost}</span><span class="key">${i+1}</span><div class="face">${t.face}</div><div class="name">${t.name}</div><div class="desc">${t.desc}</div>`;
+  b.onclick=()=>{sel=i;refreshCards();tip(`已选「${t.name}」，点左半边地盘召唤`);};
+  cardsEl.appendChild(b);
+});
+function tip(s){document.getElementById('tip').textContent=s;}
+function refreshCards(){
+  TYPES.forEach((t,i)=>{
+    const el=document.getElementById('card'+i);
+    el.classList.toggle('sel',i===sel);
+    el.classList.toggle('cant',energy<t.cost);
+  });
+  document.getElementById('energyFill').style.width=(energy*10)+'%';
+  document.getElementById('energyNum').textContent=Math.floor(energy);
+}
+function reset(){
+  units=[];shots=[];parts=[];floats=[];
+  energy=5;enemyEnergy=5;php=1200;ehp=1200;timeLeft=180;elapsed=0;aiTimer=2.2;over=false;paused=false;
+  document.getElementById('pauseBtn').textContent='⏸ 暂停';
+  refreshCards();updateHud();
+}
+function updateHud(){
+  const p=document.querySelector('#php i'),e=document.querySelector('#ehp i');
+  p.style.width=Math.max(0,php/12)+'%';e.style.width=Math.max(0,ehp/12)+'%';
+  document.querySelector('#php span').textContent=Math.max(0,Math.ceil(php));
+  document.querySelector('#ehp span').textContent=Math.max(0,Math.ceil(ehp));
+  const m=Math.floor(Math.max(0,timeLeft)/60),s=Math.floor(Math.max(0,timeLeft)%60);
+  document.getElementById('clock').textContent=m+':'+String(s).padStart(2,'0');
+}
+function spawn(typeIdx,side,x,lane){
+  const t=TYPES[typeIdx];
+  units.push({id:uid++,t,side,x,y:LANES[lane],lane,hp:t.hp,max:t.hp,cd:0.25,flash:0,walk:Math.random()*6,scale:t.id==='giant'?1.45:1});
+  burst(x,LANES[lane]-18,side>0?'#57e6a9':'#ff8a7a',10);
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*140-30,life:.55,color,r:2+Math.random()*3});
+}
+cv.addEventListener('pointerdown',ev=>{
+  if(!playing||paused||over)return;
+  const r=cv.getBoundingClientRect();
+  const x=(ev.clientX-r.left)/r.width*W, y=(ev.clientY-r.top)/r.height*H;
+  const t=TYPES[sel];
+  if(x>455){tip('只能召唤在左半边自己的地盘上哦');return;}
+  if(energy<t.cost){tip('能量不够，等一等或选便宜的卡');return;}
+  let lane=0,best=1e9;
+  LANES.forEach((ly,i)=>{const d=Math.abs(ly-y);if(d<best){best=d;lane=i;}});
+  energy-=t.cost;
+  spawn(sel,1,Math.max(120,Math.min(440,x)),lane);
+  tip(`召唤了「${t.name}」！`);
+  refreshCards();
+});
+document.addEventListener('keydown',ev=>{
+  const n=parseInt(ev.key,10);
+  if(n>=1&&n<=5){sel=n-1;refreshCards();tip(`已选「${TYPES[sel].name}」，点左半边地盘召唤`);}
+  if(ev.key===' '&&playing){ev.preventDefault();togglePause();}
+});
+function togglePause(){
+  if(!playing||over)return;
+  paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'▶ 继续':'⏸ 暂停';
+}
+document.getElementById('pauseBtn').onclick=togglePause;
+function startGame(){
+  reset();playing=true;
+  document.getElementById('overlay').style.display='none';
+  tip('选卡牌，点左半边地盘召唤精灵！');
+}
+document.getElementById('startBtn').onclick=startGame;
+document.getElementById('restartBtn').onclick=startGame;
+function endGame(win,reason){
+  over=true;playing=false;shake=14;
+  const ov=document.getElementById('overlay');
+  document.getElementById('ovTitle').textContent=win?'🎉 胜利！地盘拿下':'💥 城堡被推掉了';
+  document.getElementById('ovText').innerHTML=reason+'<br>用时 '+Math.floor(elapsed/60)+' 分 '+Math.floor(elapsed%60)+' 秒，我方城堡剩 '+Math.max(0,Math.ceil(php))+' 血，敌方剩 '+Math.max(0,Math.ceil(ehp))+' 血。';
+  document.getElementById('startBtn').textContent='再来一局';
+  ov.style.display='flex';
+}
+function ai(dt){
+  aiTimer-=dt;
+  if(aiTimer>0)return;
+  aiTimer=Math.max(1.15,2.5-elapsed/90)+Math.random()*0.9;
+  const afford=TYPES.map((t,i)=>i).filter(i=>TYPES[i].cost<=enemyEnergy);
+  if(!afford.length)return;
+  // 后期更爱出大卡，前期多出小卡
+  let pool=afford.slice();
+  if(elapsed>70&&afford.includes(4))pool.push(4,4);
+  if(elapsed<35)pool=pool.filter(i=>i!==4);
+  const idx=pool[Math.floor(Math.random()*pool.length)];
+  enemyEnergy-=TYPES[idx].cost;
+  // 优先补玩家兵多的那一路
+  const counts=[0,0,0];
+  units.forEach(u=>{if(u.side>0)counts[u.lane]++;});
+  let lane=counts.indexOf(Math.max(...counts));
+  if(Math.random()<0.15)lane=Math.floor(Math.random()*3);
+  spawn(idx,-1,800-Math.random()*50,lane);
+}
+function nearestFoe(u){
+  let best=null,bd=1e9;
+  for(const v of units){
+    if(v.side===u.side||v.lane!==u.lane||v.hp<=0)continue;
+    const d=Math.abs(v.x-u.x);
+    if(d<bd){bd=d;best=v;}
+  }
+  return{foe:best,dist:bd};
+}
+function hurt(u,dmg){
+  u.hp-=dmg;u.flash=0.12;
+  floats.push({x:u.x+(Math.random()-.5)*20,y:u.y-52,text:'-'+Math.round(dmg),life:.6,color:u.side>0?'#bfe3ff':'#ffd75e'});
+  if(u.hp<=0)burst(u.x,u.y-20,u.t.color,16);
+}
+function step(dt){
+  elapsed+=dt;timeLeft-=dt;
+  energy=Math.min(10,energy+dt*1.05);
+  enemyEnergy=Math.min(10,enemyEnergy+dt*(1.18+Math.min(0.4,elapsed/360)));
+  ai(dt);
+  // 城堡箭塔
+  castleCdP-=dt;castleCdE-=dt;
+  const tower=(side,cd)=>{
+    if(cd>0)return cd;
+    const foes=units.filter(u=>u.side!==side&&u.hp>0&&Math.abs(u.x-(side>0?78:842))<215);
+    if(foes.length){
+      const f=foes.sort((a,b)=>Math.abs(a.x-(side>0?78:842))-Math.abs(b.x-(side>0?78:842)))[0];
+      shots.push({x:side>0?92:828,y:120,target:f,side,dmg:30,speed:340,color:side>0?'#8fd3ff':'#ff9a8a'});
+      return 1.1;
+    }
+    return 0.15;
+  };
+  castleCdP=tower(1,castleCdP);castleCdE=tower(-1,castleCdE);
+
+  for(const u of units){
+    if(u.hp<=0)continue;
+    u.cd-=dt;u.flash=Math.max(0,u.flash-dt);u.walk+=dt*9;
+    const castleX=u.side>0?842:78;
+    const{foe,dist}=nearestFoe(u);
+    if(u.t.healer){
+      const allies=units.filter(v=>v.side===u.side&&v!==u&&v.hp>0&&v.hp<v.max&&Math.abs(v.x-u.x)<u.t.range+30);
+      if(allies.length&&u.cd<=0){
+        const a=allies.sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
+        a.hp=Math.min(a.max,a.hp+55);u.cd=u.t.cd;
+        floats.push({x:a.x,y:a.y-56,text:'+55',life:.7,color:'#57e6a9'});
+        burst(a.x,a.y-26,'#57e6a9',6);
+        continue;
+      }
+    }
+    if(foe&&dist<=u.t.range+22){
+      if(u.cd<=0){
+        u.cd=u.t.cd;
+        if(u.t.ranged)shots.push({x:u.x+u.side*18,y:u.y-34,target:foe,side:u.side,dmg:u.t.atk,speed:380,color:'#ffb03a'});
+        else hurt(foe,u.t.atk);
+      }
+    }else if(Math.abs(castleX-u.x)<=u.t.range+42){
+      if(u.cd<=0){
+        u.cd=u.t.cd;
+        if(u.side>0)ehp-=u.t.atk;else php-=u.t.atk;
+        shake=Math.max(shake,4);
+        burst(castleX,u.y-30,'#ffd75e',7);
+        floats.push({x:castleX,y:u.y-70,text:'-'+u.t.atk,life:.7,color:'#ffd75e'});
+      }
+    }else{
+      u.x+=u.side*u.t.speed*dt;
+    }
+  }
+  units=units.filter(u=>u.hp>0);
+  for(const s of shots){
+    if(!s.target||s.target.hp<=0){s.dead=true;continue;}
+    const tx=s.target.x,ty=s.target.y-26,dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+    if(d<16){hurt(s.target,s.dmg);s.dead=true;}
+    else{s.x+=dx/d*s.speed*dt;s.y+=dy/d*s.speed*dt;}
+  }
+  shots=shots.filter(s=>!s.dead);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;p.life-=dt;}
+  parts=parts.filter(p=>p.life>0);
+  for(const f of floats){f.y-=34*dt;f.life-=dt;}
+  floats=floats.filter(f=>f.life>0);
+  refreshCards();updateHud();
+  if(ehp<=0)endGame(true,'敌方城堡倒啦，精灵们占领了整座小岛！');
+  else if(php<=0)endGame(false,'敌方精灵推掉了我方城堡，再试一次，记得留能量出大树精灵。');
+  else if(timeLeft<=0){
+    if(php===ehp)endGame(true,'时间到，双方城堡血量一样，算你守住地盘！');
+    else endGame(php>ehp,'时间到，按城堡剩余血量判定。');
+  }
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawCastle(x,side,hp){
+  const main=side>0?'#3f8fd2':'#d2543f',dark=side>0?'#2b6396':'#96392a';
+  ctx.save();ctx.translate(x,0);
+  ctx.fillStyle=dark;roundRect(-42,150,84,215,8);ctx.fill();
+  ctx.fillStyle=main;roundRect(-42,150,84,26,8);ctx.fill();
+  for(let i=-1;i<=1;i++){ctx.fillStyle=main;ctx.fillRect(i*30-11,124,22,34);}
+  ctx.fillStyle='#5a3a1e';roundRect(-16,300,32,65,14);ctx.fill();
+  ctx.fillStyle='#ffe9a8';roundRect(-27,205,16,22,6);ctx.fill();roundRect(12,205,16,22,6);ctx.fill();
+  ctx.strokeStyle='#5a3a1e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,124);ctx.lineTo(0,84);ctx.stroke();
+  ctx.fillStyle=side>0?'#2ea6ff':'#ff5252';
+  ctx.beginPath();ctx.moveTo(0,84);ctx.lineTo(side*38,95);ctx.lineTo(0,108);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+  ctx.fillText(side>0?'我':'敌',0,196);
+  ctx.restore();
+}
+function drawElf(u){
+  const s=u.scale,bob=Math.abs(Math.sin(u.walk))*3;
+  ctx.save();ctx.translate(u.x,u.y-bob);ctx.scale(u.side*s,s);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,4+bob,20,6,0,0,7);ctx.fill();
+  // 腿
+  ctx.fillStyle='#3a3f4a';
+  const lp=Math.sin(u.walk)*6;
+  ctx.fillRect(-13+lp,-12,10,12);ctx.fillRect(4-lp,-12,10,12);
+  // 身体
+  ctx.fillStyle=u.t.body;roundRect(-15,-34,30,24,7);ctx.fill();
+  // 方块头
+  ctx.fillStyle=u.flash>0?'#ffffff':'#f6d7ae';roundRect(-20,-72,40,40,7);ctx.fill();
+  ctx.strokeStyle='rgba(120,72,20,.35)';ctx.lineWidth=2;roundRect(-20,-72,40,40,7);ctx.stroke();
+  // 眼睛嘴巴
+  ctx.fillStyle='#333';ctx.beginPath();ctx.arc(8,-54,3.2,0,7);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.arc(9,-45,5,0.15,2.6);ctx.stroke();
+  ctx.fillStyle='rgba(255,120,120,.55)';ctx.beginPath();ctx.arc(15,-46,4,0,7);ctx.fill();
+  // 头顶标志：按种类画原创小装饰
+  ctx.strokeStyle='#6b4423';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-72);ctx.lineTo(0,-82);ctx.stroke();
+  ctx.fillStyle=u.t.color;
+  if(u.t.id==='apple'){ctx.beginPath();ctx.arc(0,-90,10,0,7);ctx.fill();}
+  else if(u.t.id==='fire'){ctx.beginPath();ctx.moveTo(0,-104);ctx.quadraticCurveTo(11,-90,5,-80);ctx.quadraticCurveTo(0,-86,-5,-80);ctx.quadraticCurveTo(-11,-90,0,-104);ctx.fill();}
+  else if(u.t.id==='stone'){roundRect(-11,-96,22,16,4);ctx.fill();}
+  else{ctx.beginPath();ctx.ellipse(-8,-88,10,5,-.6,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(8,-88,10,5,.6,0,7);ctx.fill();}
+  // 手臂/武器
+  ctx.strokeStyle='#f6d7ae';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(13,-28);ctx.lineTo(24,-20+Math.sin(u.walk)*3);ctx.stroke();
+  if(u.t.id==='leaf'||u.t.id==='giant'){ctx.strokeStyle='#6b4423';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(24,-34);ctx.lineTo(24,-8);ctx.stroke();}
+  ctx.restore();
+  // 血条
+  const w=42*u.scale;
+  ctx.fillStyle='rgba(0,0,0,.45)';roundRect(u.x-w/2,u.y-86*u.scale-bob,w,6,3);ctx.fill();
+  ctx.fillStyle=u.side>0?'#57e6a9':'#ff6b6b';
+  roundRect(u.x-w/2,u.y-86*u.scale-bob,w*Math.max(0,u.hp/u.max),6,3);ctx.fill();
+}
+function draw(){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=0.85;if(shake<0.4)shake=0;}
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#8fd8ff');sky.addColorStop(.55,'#c9f0ff');sky.addColorStop(1,'#7ed0e8');
+  ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  [[130,52,46],[300,38,34],[620,48,42],[790,34,30]].forEach(c=>{
+    ctx.beginPath();ctx.ellipse(c[0],c[1],c[2],16,0,0,7);ctx.ellipse(c[0]+28,c[1]+4,c[2]*.7,13,0,0,7);ctx.fill();
+  });
+  ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(858,52,26,0,7);ctx.fill();
+  // 小岛地盘
+  ctx.fillStyle='#3fa7d6';ctx.beginPath();ctx.ellipse(W/2,392,470,58,0,0,7);ctx.fill();
+  ctx.fillStyle='#f2d492';ctx.beginPath();ctx.ellipse(W/2,372,455,62,0,0,7);ctx.fill();
+  ctx.fillStyle='#8ed081';ctx.beginPath();ctx.ellipse(W/2,352,440,58,0,0,7);ctx.fill();
+  // 三条路
+  LANES.forEach(y=>{
+    ctx.fillStyle='rgba(242,212,146,.75)';
+    ctx.beginPath();ctx.ellipse(W/2,y+8,395,24,0,0,7);ctx.fill();
+  });
+  // 中线地盘旗
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.setLineDash([7,7]);ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(W/2,105);ctx.lineTo(W/2,365);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('地盘分界',W/2,98);
+  // 召唤区提示
+  if(playing&&!over){
+    ctx.fillStyle='rgba(46,166,255,.13)';roundRect(112,105,345,268,16);ctx.fill();
+    ctx.strokeStyle='rgba(46,166,255,.55)';ctx.setLineDash([6,6]);roundRect(112,105,345,268,16);ctx.stroke();ctx.setLineDash([]);
+  }
+  drawCastle(78,1,php);drawCastle(842,-1,ehp);
+  units.slice().sort((a,b)=>a.y-b.y).forEach(drawElf);
+  for(const s of shots){
+    ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,6,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(s.x-2,s.y-2,2.4,0,7);ctx.fill();
+  }
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life*1.8);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+  for(const f of floats){ctx.globalAlpha=Math.min(1,f.life*2);ctx.fillStyle=f.color;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);}
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+function loop(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  if(playing&&!paused&&!over)step(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+reset();
+// 开局摆两只精灵当门面（不参战展示在 overlay 后面）
+spawn(0,1,300,1);spawn(3,-1,620,1);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
